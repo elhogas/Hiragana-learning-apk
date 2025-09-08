@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz de Hiragana</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+      background: #f9f9f9;
+    }
+    #character {
+      font-size: 80px;
+      margin: 20px;
+    }
+    .option {
+      display: block;
+      margin: 10px auto;
+      padding: 10px 20px;
+      font-size: 20px;
+      border: 2px solid #444;
+      border-radius: 10px;
+      background: white;
+      cursor: pointer;
+    }
+    .option:hover {
+      background: #eee;
+    }
+    #result {
+      font-size: 24px;
+      margin-top: 20px;
+    }
+    #restart, #pauseBtn, #startBtn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+    }
+    #restart {
+      display: none;
+    }
+    #pauseBtn {
+      display: none;
+    }
+    #timer {
+      font-size: 22px;
+      margin: 10px;
+    }
+    #countdown {
+      font-size: 60px;
+      margin: 20px;
+      display: none;
+    }
+    .correct {
+      color: green;
+    }
+    .wrong {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <h1>Quiz de Hiragana</h1>
+
+  <div id="menu">
+    <button id="startBtn" onclick="startCountdown()">Empezar</button>
+  </div>
+
+  <div id="countdown"></div>
+
+  <div id="game" style="display:none;">
+    <div id="character">準備...</div>
+    <div id="timer"></div>
+    <div id="options"></div>
+    <div id="result"></div>
+    <button id="pauseBtn" onclick="togglePause()">Pausar</button>
+    <button id="restart" onclick="showMenu()">Repetir prueba</button>
+  </div>
+
+  <script>
+    const hiragana = [
+      {char:"あ", romaji:"a"}, {char:"い", romaji:"i"}, {char:"う", romaji:"u"}, {char:"え", romaji:"e"}, {char:"お", romaji:"o"},
+      {char:"か", romaji:"ka"}, {char:"き", romaji:"ki"}, {char:"く", romaji:"ku"}, {char:"け", romaji:"ke"}, {char:"こ", romaji:"ko"},
+      {char:"さ", romaji:"sa"}, {char:"し", romaji:"shi"}, {char:"す", romaji:"su"}, {char:"せ", romaji:"se"}, {char:"そ", romaji:"so"},
+      {char:"た", romaji:"ta"}, {char:"ち", romaji:"chi"}, {char:"つ", romaji:"tsu"}, {char:"て", romaji:"te"}, {char:"と", romaji:"to"},
+      {char:"な", romaji:"na"}, {char:"に", romaji:"ni"}, {char:"ぬ", romaji:"nu"}, {char:"ね", romaji:"ne"}, {char:"の", romaji:"no"},
+      {char:"は", romaji:"ha"}, {char:"ひ", romaji:"hi"}, {char:"ふ", romaji:"fu"}, {char:"へ", romaji:"he"}, {char:"ほ", romaji:"ho"},
+      {char:"ま", romaji:"ma"}, {char:"み", romaji:"mi"}, {char:"む", romaji:"mu"}, {char:"め", romaji:"me"}, {char:"も", romaji:"mo"},
+      {char:"や", romaji:"ya"}, {char:"ゆ", romaji:"yu"}, {char:"よ", romaji:"yo"},
+      {char:"ら", romaji:"ra"}, {char:"り", romaji:"ri"}, {char:"る", romaji:"ru"}, {char:"れ", romaji:"re"}, {char:"ろ", romaji:"ro"},
+      {char:"わ", romaji:"wa"}, {char:"を", romaji:"wo"}, {char:"ん", romaji:"n"}
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let timer;
+    let timeLeft;
+    let paused = false;
+    let waitingNext = false;
+
+    function showMenu(){
+      document.getElementById("menu").style.display = "block";
+      document.getElementById("game").style.display = "none";
+      document.getElementById("restart").style.display = "none";
+      document.getElementById("pauseBtn").style.display = "none";
+      document.getElementById("countdown").style.display = "none";
+    }
+
+    function startCountdown(){
+      document.getElementById("menu").style.display = "none";
+      const countdownDiv = document.getElementById("countdown");
+      countdownDiv.style.display = "block";
+      let count = 3;
+      countdownDiv.textContent = count;
+      const countdownTimer = setInterval(()=>{
+        count--;
+        if(count > 0){
+          countdownDiv.textContent = count;
+        } else {
+          clearInterval(countdownTimer);
+          countdownDiv.style.display = "none";
+          startGame();
+        }
+      },1000);
+    }
+
+    function startGame(){
+      document.getElementById("game").style.display = "block";
+      currentQuestion = 0;
+      score = 0;
+      paused = false;
+      document.getElementById("result").textContent = "";
+      document.getElementById("restart").style.display = "none";
+      document.getElementById("pauseBtn").textContent = "Pausar";
+      document.getElementById("pauseBtn").style.display = "inline-block";
+      nextQuestion();
+    }
+
+    function nextQuestion(){
+      if(currentQuestion >= 20){
+        endGame();
+        return;
+      }
+
+      const q = hiragana[Math.floor(Math.random()*hiragana.length)];
+      const charDiv = document.getElementById("character");
+      charDiv.textContent = q.char;
+      charDiv.className = "";
+
+      let options = [q.romaji];
+      while(options.length < 4){
+        let opt = hiragana[Math.floor(Math.random()*hiragana.length)].romaji;
+        if(!options.includes(opt)) options.push(opt);
+      }
+      options = options.sort(()=>Math.random()-0.5);
+
+      const optDiv = document.getElementById("options");
+      optDiv.innerHTML = "";
+      options.forEach(o=>{
+        const btn = document.createElement("button");
+        btn.textContent = o;
+        btn.className = "option";
+        btn.onclick = ()=>{
+          if(waitingNext || paused) return;
+          if(o === q.romaji){
+            score++;
+            charDiv.className = "correct";
+          } else {
+            charDiv.className = "wrong";
+          }
+          clearInterval(timer);
+          waitingNext = true;
+          setTimeout(()=>{waitingNext=false; nextQuestion();}, 2000);
+        };
+        optDiv.appendChild(btn);
+      });
+
+      timeLeft = 5;
+      document.getElementById("timer").textContent = `Tiempo: ${timeLeft}`;
+      timer = setInterval(()=>{
+        if(!paused){
+          timeLeft--;
+          document.getElementById("timer").textContent = `Tiempo: ${timeLeft}`;
+          if(timeLeft <= 0){
+            clearInterval(timer);
+            charDiv.className = "wrong";
+            waitingNext = true;
+            setTimeout(()=>{waitingNext=false; nextQuestion();}, 2000);
+          }
+        }
+      },1000);
+
+      currentQuestion++;
+    }
+
+    function togglePause(){
+      paused = !paused;
+      document.getElementById("pauseBtn").textContent = paused ? "Reanudar" : "Pausar";
+    }
+
+    function endGame(){
+      document.getElementById("character").textContent = "Fin";
+      document.getElementById("character").className = "";
+      document.getElementById("options").innerHTML = "";
+      const percent = Math.round((score/20)*100);
+      document.getElementById("result").textContent = `Acertaste ${score}/20 (${percent}%)`;
+      document.getElementById("restart").style.display = "block";
+      document.getElementById("pauseBtn").style.display = "none";
+      document.getElementById("timer").textContent = "";
+    }
+
+    showMenu();
+  </script>
+</body>
+</html>
